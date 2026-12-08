@@ -26,7 +26,11 @@ export interface Ticket {
   resolutionElapsedPercent: number
   version: number
   problemCode: string | null
+  supportGroup: SupportGroup
+  satisfaction: number | null
 }
+
+export type SupportGroup = 'SERVICE_DESK' | 'TECHNICAL' | 'APPLICATIONS' | 'OPERATIONS'
 
 export interface TicketComment {
   id: string
@@ -89,6 +93,7 @@ export const myTickets = () => api<Page<Ticket>>('/tickets/mine?size=100')
 export const allTickets = () => api<Page<Ticket>>('/tickets?size=100')
 export const takeTicket = (id: string) => api<Ticket>(`/tickets/${id}/take`, { method: 'POST' })
 export const changeTicketStatus = (id: string, status: TicketStatus) => api<Ticket>(`/tickets/${id}/status`, { method: 'PUT', body: { status } })
+export const changeTicketGroup = (id: string, group: SupportGroup) => api<Ticket>(`/tickets/${id}/group`, { method: 'PUT', body: { group } })
 export const changeTicketPriority = (id: string, priority: Priority, reason: string) =>
   api<Ticket>(`/tickets/${id}/priority`, { method: 'PUT', body: { priority, reason } })
 

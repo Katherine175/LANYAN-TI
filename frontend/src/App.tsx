@@ -5,13 +5,18 @@ import {
   Headphones, KeyRound, LayoutDashboard, Lightbulb, LogOut, Menu,
   Plus, Search, Settings2,
   SlidersHorizontal, Sparkles, TicketCheck, TrendingUp,
-  Wrench, X, Zap, GraduationCap, type LucideIcon,
+  Wrench, X, Zap, GraduationCap, GitBranch, Boxes, Briefcase, Library, type LucideIcon,
 } from 'lucide-react'
-import { articles } from './data/mockData'
 import type { Role, RouteKey } from './types'
 import { AccessPage, ServiceRequestsPage } from './pages/workflows'
 import { ProblemsPage } from './pages/problems'
 import { OperationsPage } from './pages/operations'
+import { ChangesPage, CmdbPage } from './pages/transition'
+import { KnowledgePage } from './pages/knowledge'
+import { DesignPage } from './pages/design'
+import { StrategyPage, SurveyStrip } from './pages/strategy'
+import { ImprovementPage, ReportsPage } from './pages/improvement'
+import { FrameworkPage } from './pages/framework'
 import { DashboardTickets, isStaff, ServiceDesk, SlaConfigPanel, TicketsPage, useTickets, useTicketStats } from './pages/tickets'
 import { Badge, Button, Card, Input, Modal, PageHeader, Progress, Select } from './components/ui'
 import { Catalog, ServicesPanel } from './pages/catalog'
@@ -31,9 +36,14 @@ const navItems: { id: RouteKey; label: string; icon: LucideIcon; roles: Role[] }
   { id: 'accesos', label: 'Accesos', icon: KeyRound, roles: ['usuario', 'estudiante', 'tecnico', 'administrador'] },
   { id: 'solicitudes', label: 'Solicitudes', icon: ClipboardCheck, roles: ['usuario', 'estudiante', 'tecnico', 'administrador'] },
   { id: 'operaciones', label: 'Operaciones TI', icon: Activity, roles: ['tecnico', 'administrador'] },
+  { id: 'cambios', label: 'Cambios y versiones', icon: GitBranch, roles: ['tecnico', 'administrador'] },
+  { id: 'cmdb', label: 'Activos (CMDB)', icon: Boxes, roles: ['tecnico', 'administrador'] },
+  { id: 'diseno', label: 'Diseño del servicio', icon: Gauge, roles: ['tecnico', 'administrador'] },
+  { id: 'estrategia', label: 'Estrategia', icon: Briefcase, roles: ['tecnico', 'administrador'] },
   { id: 'conocimiento', label: 'Conocimiento', icon: BookOpen, roles: ['usuario', 'estudiante', 'tecnico', 'administrador'] },
   { id: 'reportes', label: 'Reportes', icon: BarChart3, roles: ['tecnico', 'administrador'] },
   { id: 'mejora', label: 'Mejora continua', icon: TrendingUp, roles: ['tecnico', 'administrador'] },
+  { id: 'marco-itil', label: 'Marco ITIL', icon: Library, roles: ['usuario', 'estudiante', 'tecnico', 'administrador'] },
   { id: 'administracion', label: 'Administración', icon: Settings2, roles: ['administrador'] },
 ]
 
@@ -107,6 +117,7 @@ function App() {
       <div className="app-main">
         <Header account={account} onMenu={() => setMobileMenu(true)} />
         <main className="page-wrap">
+          {(view === 'dashboard' || view === 'tickets') && <SurveyStrip key={view} notify={notify} />}
           {view === 'dashboard' && <Dashboard account={account} role={role} onNavigate={navigate} />}
           {view === 'catalogo' && <Catalog canOperate={role === 'tecnico' || role === 'administrador'} notify={notify} onNavigate={navigate} />}
           {view === 'cursos' && <CourseCatalog isAdmin={role === 'administrador'} notify={notify} onOpenMyCourses={() => navigate('mis-cursos')} />}
@@ -117,9 +128,14 @@ function App() {
           {view === 'accesos' && <AccessPage role={role} email={account.email} notify={notify} />}
           {view === 'solicitudes' && <ServiceRequestsPage role={role} email={account.email} notify={notify} />}
           {view === 'operaciones' && <OperationsPage notify={notify} />}
-          {view === 'conocimiento' && <Knowledge notify={notify} />}
-          {view === 'reportes' && <Reports notify={notify} />}
-          {view === 'mejora' && <Improvement notify={notify} />}
+          {view === 'cambios' && <ChangesPage role={role} notify={notify} />}
+          {view === 'cmdb' && <CmdbPage notify={notify} />}
+          {view === 'conocimiento' && <KnowledgePage staff={isStaff(role)} notify={notify} />}
+          {view === 'diseno' && <DesignPage role={role} notify={notify} />}
+          {view === 'estrategia' && <StrategyPage role={role} notify={notify} />}
+          {view === 'reportes' && <ReportsPage />}
+          {view === 'mejora' && <ImprovementPage notify={notify} />}
+          {view === 'marco-itil' && <FrameworkPage />}
           {view === 'administracion' && <Administration currentId={account.id} notify={notify} />}
         </main>
       </div>
@@ -264,50 +280,6 @@ function Dashboard({ account, role, onNavigate }: { account: Account; role: Role
         <div className="card-title"><div><h2>Actividad reciente</h2><p>{staff ? 'Últimos tickets registrados' : 'Tus últimos tickets'}</p></div><Button variant="ghost" onClick={() => onNavigate('tickets')}>Ver todos <ArrowRight size={16} /></Button></div>
         <DashboardTickets tickets={tickets} />
       </Card>
-    </>
-  )
-}
-
-function Knowledge({ notify }: { notify: (message: string) => void }) {
-  const [query, setQuery] = useState('')
-  const [selected, setSelected] = useState<(typeof articles)[number] | null>(null)
-  const filtered = articles.filter((article) => `${article.title} ${article.category}`.toLowerCase().includes(query.toLowerCase()))
-  return (
-    <>
-      <PageHeader eyebrow="Ayuda y autoservicio" title="Base de conocimiento" description="Respuestas claras para resolver las dudas más frecuentes." action={<Button onClick={() => notify('Borrador de artículo creado')}><Plus size={17} />Nuevo artículo</Button>} />
-      <div className="knowledge-search"><BookOpen size={26} /><div><h2>¿Cómo podemos ayudarte?</h2><div className="hero-search"><Search size={19} /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar una solución..." /></div></div></div>
-      <div className="knowledge-layout"><div className="article-list">{filtered.map((article) => <Card className="article-card" key={article.id} onClick={() => setSelected(article)}><div className="article-icon"><BookOpen size={19} /></div><div><Badge tone="blue">{article.category}</Badge><h3>{article.title}</h3><p>{article.summary}</p><span>{article.views.toLocaleString()} lecturas · {article.helpful}% útil · Actualizado {article.updatedAt}</span></div><ChevronRight size={18} /></Card>)}</div><Card className="popular-card"><h3>Temas populares</h3>{['Acceso y contraseñas', 'Aula virtual', 'Matrícula y pagos', 'Correo institucional', 'Conectividad'].map((topic, index) => <Button variant="ghost" key={topic}><span>{String(index + 1).padStart(2, '0')}</span>{topic}<ChevronRight size={15} /></Button>)}</Card></div>
-      <Modal open={!!selected} onClose={() => setSelected(null)} title={selected?.title || ''} footer={<><span className="muted">¿Te resultó útil?</span><Button variant="secondary" onClick={() => notify('Gracias por tu valoración')}>Sí, me ayudó</Button><Button variant="ghost">No todavía</Button></>}>
-        <Badge tone="blue">{selected?.category}</Badge><div className="article-content"><p>Esta guía te ayudará a completar el proceso de forma segura.</p><h3>1. Verifica tus datos institucionales</h3><p>Confirma que estés utilizando el correo registrado y que tu conexión sea estable.</p><h3>2. Sigue el proceso de recuperación</h3><p>Selecciona “Olvidé mi contraseña” e ingresa el código que recibirás en tu correo.</p><div className="tip"><Lightbulb size={18} /><p><strong>Consejo:</strong> El enlace de recuperación vence en 15 minutos.</p></div></div>
-      </Modal>
-    </>
-  )
-}
-
-function Reports({ notify }: { notify: (message: string) => void }) {
-  const [range, setRange] = useState('Este mes')
-  return (
-    <>
-      <PageHeader eyebrow="Analítica de servicio" title="Reportes e indicadores" description="Convierte el desempeño operativo en decisiones de mejora." action={<div className="header-actions"><Select value={range} onChange={(e) => setRange(e.target.value)}><option>Este mes</option><option>Últimos 90 días</option><option>Este año</option></Select><Button onClick={() => notify('Reporte exportado en PDF')}><ArrowRight size={16} />Exportar reporte</Button></div>} />
-      <div className="stat-grid"><Card className="report-stat"><span>Resolución al primer contacto</span><strong>76.4%</strong><small>+4.2% vs. periodo anterior</small><Progress value={76.4} /></Card><Card className="report-stat"><span>Tiempo medio de resolución</span><strong>3h 18m</strong><small>-22 min vs. periodo anterior</small><Progress value={68} tone="blue" /></Card><Card className="report-stat"><span>Satisfacción del usuario</span><strong>4.8 / 5</strong><small>238 respuestas recibidas</small><Progress value={96} tone="mint" /></Card><Card className="report-stat"><span>Cumplimiento de SLA</span><strong>94.8%</strong><small>+2.1% sobre la meta</small><Progress value={94.8} tone="pink" /></Card></div>
-      <div className="dashboard-grid reports"><Card className="chart-card"><div className="card-title"><div><h2>Volumen por categoría</h2><p>Tickets registrados · {range}</p></div></div><div className="horizontal-chart">{[['Plataforma', 84], ['Matrícula', 67], ['Pagos', 53], ['Internet', 46], ['Correo', 35], ['Equipos', 28]].map(([label, value]) => <div key={label}><span>{label}</span><div><i style={{ width: `${value}%` }} /></div><strong>{value}</strong></div>)}</div></Card><Card><div className="card-title"><div><h2>Satisfacción</h2><p>Distribución de valoraciones</p></div></div><div className="rating-score"><strong>4.8</strong><div><span>★★★★★</span><small>Excelente servicio</small></div></div><div className="rating-bars">{[5, 4, 3, 2, 1].map((rating, index) => <div key={rating}><span>{rating}</span><Progress value={[86, 10, 3, 1, 0][index]} tone="mint" /><small>{[86, 10, 3, 1, 0][index]}%</small></div>)}</div></Card></div>
-    </>
-  )
-}
-
-function Improvement({ notify }: { notify: (message: string) => void }) {
-  const [selected, setSelected] = useState(0)
-  const phases = [
-    { name: 'Planificar', icon: Lightbulb, count: 5, desc: 'Identificar oportunidades y definir objetivos medibles.' },
-    { name: 'Hacer', icon: Wrench, count: 3, desc: 'Ejecutar acciones en un entorno controlado.' },
-    { name: 'Verificar', icon: BarChart3, count: 4, desc: 'Medir resultados frente a los indicadores.' },
-    { name: 'Actuar', icon: Zap, count: 2, desc: 'Estandarizar mejoras y reiniciar el ciclo.' },
-  ]
-  return (
-    <>
-      <PageHeader eyebrow="Ciclo PDCA" title="Mejora continua" description="Impulsa servicios más eficientes con acciones medibles y sostenibles." action={<Button onClick={() => notify('Nueva iniciativa registrada')}><Plus size={17} />Nueva iniciativa</Button>} />
-      <div className="pdca">{phases.map((phase, index) => { const Icon = phase.icon; return <Button variant="secondary" className={selected === index ? 'pdca-active' : ''} key={phase.name} onClick={() => setSelected(index)}><div><Icon size={22} /></div><span>Paso {index + 1}</span><strong>{phase.name}</strong><small>{phase.desc}</small><Badge tone={selected === index ? 'lavender' : 'neutral'}>{phase.count} acciones</Badge>{index < 3 && <ArrowRight className="pdca-arrow" size={18} />}</Button> })}</div>
-      <div className="improvement-grid"><Card className="table-card"><div className="card-title"><div><h2>Acciones en {phases[selected].name.toLowerCase()}</h2><p>Iniciativas priorizadas del trimestre</p></div><Button variant="ghost"><SlidersHorizontal size={16} />Filtrar</Button></div>{['Reducir tiempo de respuesta del Service Desk', 'Mejorar disponibilidad del aula virtual', 'Automatizar altas de correo institucional'].map((name, index) => <div className="action-row" key={name}><div className={`action-check ${index === 1 ? 'done' : ''}`}>{index === 1 && <Check size={14} />}</div><div><strong>{name}</strong><span>Responsable: {['Carlos Vega', 'Miguel Silva', 'Ana Peña'][index]}</span></div><div><Progress value={[72, 100, 38][index]} tone={index === 1 ? 'mint' : 'lavender'} /><small>{[72, 100, 38][index]}%</small></div><Badge tone={index === 1 ? 'mint' : 'blue'}>{index === 1 ? 'Completado' : 'En curso'}</Badge></div>)}</Card><Card className="indicator-card"><h2>Indicador destacado</h2><p>Tiempo de primera respuesta</p><strong>18 min</strong><span><TrendingUp size={15} /> 28% de mejora</span><div className="sparkline">{[45, 52, 38, 60, 54, 72, 83].map((value, index) => <i key={index} style={{ height: `${value}%` }} />)}</div><small>Objetivo: menos de 20 min</small></Card></div>
     </>
   )
 }

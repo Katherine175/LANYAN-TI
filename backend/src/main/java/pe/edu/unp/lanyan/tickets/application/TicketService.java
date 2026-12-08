@@ -150,6 +150,19 @@ public class TicketService {
         return view(saved);
     }
 
+    /** Escala el ticket al grupo que debe atenderlo: mesa de servicio, gestión técnica, de aplicaciones o de operaciones. */
+    @Transactional
+    @PreAuthorize("hasAuthority('tickets:manage') and #actorId == authentication.principal.id")
+    public TicketView changeGroup(UUID id, String group, UUID actorId) {
+        var ticket = locked(id);
+        var previous = ticket.getSupportGroup();
+        if (previous.equals(group)) return view(ticket);
+        ticket.moveToGroup(group, Instant.now(clock));
+        var saved = tickets.saveAndFlush(ticket);
+        audit.record(AuditAction.TICKET_GROUP_CHANGED, "TICKET", id.toString(), saved.getCode() + "; " + previous + " a " + group);
+        return view(saved);
+    }
+
     /** Comentarios visibles: el solicitante no ve las notas internas de TI. */
     @PreAuthorize("isAuthenticated()")
     public List<CommentView> comments(UUID id, UUID userId, boolean manager) {
@@ -211,24 +224,30 @@ public class TicketService {
     }
 
     private PageView<TicketView> withProblems(org.springframework.data.domain.Page<Ticket> page) {
-        var codes = problemCodes(page.getContent().stream().map(Ticket::getId).toList());
-        return PageView.of(page.map(t -> view(t, codes.get(t.getId()))));
+        var extras = extras(page.getContent().stream().map(Ticket::getId).toList());
+        return PageView.of(page.map(t -> view(t, extras.get(t.getId()))));
     }
 
-    private Map<UUID, String> problemCodes(List<UUID> ticketIds) {
-        var result = new HashMap<UUID, String>();
+    /** Datos que viven fuera del ticket: el problema al que se vinculó y la nota de la encuesta de satisfacción. */
+    private record Extra(String problemCode, Integer satisfaction) { }
+
+    private Map<UUID, Extra> extras(List<UUID> ticketIds) {
+        var result = new HashMap<UUID, Extra>();
         if (ticketIds.isEmpty()) return result;
         var marks = String.join(",", java.util.Collections.nCopies(ticketIds.size(), "?"));
-        jdbc.query("SELECT pi.ticket_id, p.code FROM problem_incidents pi JOIN problems p ON p.id = pi.problem_id WHERE pi.ticket_id IN (" + marks + ")",
-                rs -> { result.put(rs.getObject(1, UUID.class), rs.getString(2)); }, ticketIds.toArray());
+        jdbc.query("""
+                SELECT t.id, p.code, s.rating FROM tickets t LEFT JOIN problem_incidents pi ON pi.ticket_id = t.id
+                LEFT JOIN problems p ON p.id = pi.problem_id LEFT JOIN satisfaction_surveys s ON s.ticket_id = t.id WHERE t.id IN (""" + marks + ")",
+                rs -> { result.put(rs.getObject(1, UUID.class), new Extra(rs.getString(2), (Integer) rs.getObject(3, Integer.class))); },
+                ticketIds.toArray());
         return result;
     }
 
     private Ticket locked(UUID id) { return tickets.findForUpdate(id).orElseThrow(TicketService::notFound); }
 
-    private TicketView view(Ticket t) { return view(t, problemCodes(List.of(t.getId())).get(t.getId())); }
+    private TicketView view(Ticket t) { return view(t, extras(List.of(t.getId())).get(t.getId())); }
 
-    private TicketView view(Ticket t, String problemCode) {
+    private TicketView view(Ticket t, Extra extra) {
         var now = Instant.now(clock);
         var service = t.getService();
         var resolutionEnd = t.getResolvedAt() == null ? now : t.getResolvedAt();
@@ -240,7 +259,8 @@ public class TicketService {
                 t.getRequesterName(), t.getRequesterEmail(), t.getAssigneeName(), t.getPriority(), t.getStatus(),
                 t.getCreatedAt(), t.getFirstResponseDue(), t.getResolutionDue(), t.getFirstRespondedAt(), t.getResolvedAt(),
                 state(t.getCreatedAt(), t.getFirstResponseDue(), t.getFirstRespondedAt(), now),
-                state(t.getCreatedAt(), t.getResolutionDue(), t.getResolvedAt(), now), percent, t.getVersion(), problemCode);
+                state(t.getCreatedAt(), t.getResolutionDue(), t.getResolvedAt(), now), percent, t.getVersion(),
+                extra == null ? null : extra.problemCode(), t.getSupportGroup(), extra == null ? null : extra.satisfaction());
     }
 
     private SlaState state(Instant start, Instant due, Instant done, Instant now) {

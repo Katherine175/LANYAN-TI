@@ -30,6 +30,7 @@ public class Ticket {
     @Column(name = "first_responded_at") private Instant firstRespondedAt;
     @Column(name = "resolved_at") private Instant resolvedAt;
     @Column(name = "updated_at", nullable = false) private Instant updatedAt;
+    @Column(name = "support_group", nullable = false, length = 16) private String supportGroup = "SERVICE_DESK";
     @Version private Long version;
 
     protected Ticket() { }
@@ -86,6 +87,11 @@ public class Ticket {
         this.updatedAt = now;
     }
 
+    public void moveToGroup(String group, Instant now) {
+        this.supportGroup = Objects.requireNonNull(group);
+        this.updatedAt = now;
+    }
+
     public UUID getId() { return id; }
     public String getCode() { return code; }
     public String getTitle() { return title; }
@@ -103,5 +109,6 @@ public class Ticket {
     public Instant getResolutionDue() { return resolutionDue; }
     public Instant getFirstRespondedAt() { return firstRespondedAt; }
     public Instant getResolvedAt() { return resolvedAt; }
+    public String getSupportGroup() { return supportGroup; }
     public Long getVersion() { return version; }
 }

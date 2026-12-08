@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, ChevronRight, CircleAlert, Clock3, Hand, Lightbulb, LockKeyhole, MessageSquare, Plus, Search, ShieldAlert, Timer } from 'lucide-react'
 import { knownErrors, type KnownError } from '../services/problemService'
+import { supportGroupLabels } from '../services/managementService'
 import { Badge, Button, Card, Input, Modal, PageHeader, Progress, Select, Textarea } from '../components/ui'
 import type { Role } from '../types'
 import { formatMinutes, listPublishedServices, type CatalogService } from '../services/catalogService'
 import {
-  addTicketComment, ago, allTickets, changeTicketPriority, changeTicketStatus, createTicket, formatDateTime, listSlaPolicies, myTickets, priorityLabels,
+  addTicketComment, ago, allTickets, changeTicketGroup, changeTicketPriority, changeTicketStatus, createTicket, formatDateTime, listSlaPolicies, myTickets, priorityLabels,
   SLA_HOURS_TEXT, slaLabels, statusLabels, statusOrder, takeTicket, ticketComments, updateSlaPolicy,
-  type Priority, type SlaPolicy, type Ticket, type TicketComment, type TicketStatus,
+  type Priority, type SlaPolicy, type Ticket, type TicketComment, type TicketStatus, type SupportGroup,
 } from '../services/ticketService'
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : 'No se pudo completar la operación.')
@@ -174,6 +175,8 @@ function TicketDetail({ ticket, staff, onClose, onChanged }: { ticket: Ticket; s
         <div><span>Solicitante</span><strong>{ticket.requesterName}</strong></div>
         <div><span>Registrado</span><strong>{formatDateTime(ticket.createdAt)}</strong></div>
         {ticket.problemCode && <div><span>Problema asociado</span><strong>{ticket.problemCode}</strong></div>}
+        <div><span>Grupo de soporte</span><strong>{supportGroupLabels[ticket.supportGroup]}</strong></div>
+        {ticket.satisfaction != null && <div><span>Satisfacción</span><strong>{'★'.repeat(ticket.satisfaction)} ({ticket.satisfaction}/5)</strong></div>}
       </div>
       {ticket.description && <p className="course-description">{ticket.description}</p>}
       <div className="deadlines">
@@ -198,6 +201,9 @@ function TicketDetail({ ticket, staff, onClose, onChanged }: { ticket: Ticket; s
                 <div className="row-actions"><Button variant="secondary" onClick={() => setReprioritizing(false)}>Cancelar</Button><Button disabled={busy || reason.trim().length < 5 || priority === ticket.priority} onClick={() => void run(() => changeTicketPriority(ticket.id, priority, reason), `${ticket.code}: prioridad ${priorityLabels[priority].text.toLowerCase()}`)}>Guardar prioridad</Button></div>
               </div>
             : <Button variant="ghost" onClick={() => setReprioritizing(true)}><ShieldAlert size={16} />Cambiar prioridad</Button>}
+          <label className="field-label">Escalar a otro grupo<Select value={ticket.supportGroup} disabled={busy}
+            onChange={(e) => { const group = e.target.value as SupportGroup; void run(() => changeTicketGroup(ticket.id, group), `${ticket.code}: pasa a ${supportGroupLabels[group].toLowerCase()}`) }}>
+            {(Object.keys(supportGroupLabels) as SupportGroup[]).map((g) => <option key={g} value={g}>{supportGroupLabels[g]}</option>)}</Select></label>
         </div>
       )}
       {staff && ticket.status !== 'RESOLVED' && <KnownErrors serviceId={ticket.service.id} />}

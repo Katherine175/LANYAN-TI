@@ -68,4 +68,9 @@ public class TicketController {
     public TicketView priority(@PathVariable UUID id, @Valid @RequestBody PriorityRequest request, @AuthenticationPrincipal AccountPrincipal principal) {
         return tickets.changePriority(id, request.priority(), request.reason(), principal.getId());
     }
+
+    @PutMapping("/{id}/group")
+    public TicketView group(@PathVariable UUID id, @Valid @RequestBody GroupRequest request, @AuthenticationPrincipal AccountPrincipal principal) {
+        return tickets.changeGroup(id, request.group(), principal.getId());
+    }
 }
