@@ -22,7 +22,7 @@ import pe.edu.unp.lanyan.shared.application.ApiException;
 /**
  * Estrategia del servicio: portafolio (propuestas, catálogo y retirados), gestión financiera (costo por
  * servicio y por ticket), demanda (patrones de uso a partir de los tickets) y relación con el usuario
- * (encuestas de satisfacción). ISO/IEC 20000-1, 8.2.2, 8.2.3, 8.2.4 y 8.3.2.
+ * (encuestas de satisfacción). ISO/IEC 20000-1, 8.2.2, 8.4.1, 8.4.2 y 8.3.2.
  */
 @Service
 @Transactional(readOnly = true)

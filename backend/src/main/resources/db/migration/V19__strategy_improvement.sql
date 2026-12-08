@@ -1,7 +1,7 @@
 -- Estrategia del servicio (sílabo semanas 4 y 5): portafolio, gestión financiera, demanda y relaciones
 -- con el usuario (encuestas de satisfacción). Mejora continua (semana 13): iniciativas con los 7 pasos y
 -- el ciclo PDCA. Funciones de operación (semana 11): grupo de soporte de cada ticket.
--- ISO/IEC 20000-1: 8.2.2 demanda, 8.2.3 portafolio, 8.2.4 presupuesto y contabilidad, 8.3.2 relación
+-- ISO/IEC 20000-1: 8.2.2 planificación de servicios (portafolio), 8.4.1 presupuesto y contabilidad, 8.4.2 demanda, 8.3.2 relación
 -- con el negocio y satisfacción, 10.2 mejora.
 
 -- Portafolio: propuestas de servicios nuevos (pipeline) que la Jefatura aprueba o rechaza.
